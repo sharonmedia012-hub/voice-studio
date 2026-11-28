@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סטודיו קול לסרטונים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--card2:#1e222b;--line:#2a2f3a;--ink:#e9ecf1;--mute:#8b93a3;--acc:#ff5a36;--acc2:#ffb020;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+header{padding:22px max(4vw,14px) 8px;max-width:980px;margin:auto}
+h1{margin:0;font-size:clamp(26px,5vw,38px);font-weight:800;line-height:1.1}
+h1 span{color:var(--acc)}
+header p{margin:6px 0 0;color:var(--mute)}
+main{max-width:980px;margin:auto;padding:8px max(4vw,14px) 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{margin:0 0 12px;font-size:19px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-weight:500;cursor:pointer;user-select:none}
+.btn:hover{border-color:#3d4452}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.btn.rec{animation:none}}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px;border-radius:10px}
+.btn.on{background:var(--acc2);color:#111;border-color:var(--acc2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}
+.small{font-size:14px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;color:var(--mute);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+video{width:100%;max-height:60vh;background:#000;border-radius:12px;margin-top:12px;display:block}
+.timeline{direction:ltr;position:relative;margin-top:12px;background:var(--card2);border-radius:10px;padding:6px 0;cursor:pointer;overflow:hidden}
+.tlrow{position:relative;height:16px;margin:3px 0}
+.tlblk{position:absolute;top:0;bottom:0;border-radius:4px;opacity:.85}
+.tlblk.muted{opacity:.2}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0;pointer-events:none;box-shadow:0 0 6px #fff}
+.track{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.track.isMuted{opacity:.55}
+.thead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.tname{flex:1 1 160px;background:transparent;border:1px solid transparent;color:var(--ink);font:inherit;font-weight:700;font-size:16px;padding:6px;border-radius:8px}
+.tname:hover,.tname:focus{border-color:var(--line)}
+.tlen{font-size:13px;color:var(--mute);direction:ltr}
+.wave{width:100%;height:64px;display:block;margin:10px 0 4px;border-radius:8px;direction:ltr}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 18px}
+.ctl label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.ctl label b{color:var(--ink);font-weight:500;direction:ltr;unicode-bidi:isolate}
+.ctl .r{display:flex;gap:6px;align-items:center;direction:ltr}
+.ctl input[type=range]{flex:1;accent-color:var(--acc);height:28px}
+.nud{width:34px;height:34px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.tfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tfoot .chk{margin:0}
+.empty{color:var(--mute);text-align:center;padding:18px 0 4px;margin:0}
+select{min-height:44px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 10px;font:inherit}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:12px 0 6px}
+#progFill{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+#result video{max-height:50vh}
+#result a{margin-top:10px}
+.note{margin:12px 0 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(120px);background:#000;color:#fff;padding:12px 18px;border-radius:12px;border:1px solid var(--line);transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:8;font-weight:700;font-size:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 סטודיו <span>קול</span> לסרטונים</h1>
+  <p>מכניסים קול מסרטונים, מקבצי שמע או מהמיקרופון לתוך סרטון. הכל רץ אצלך בדפדפן, ושום קובץ לא עולה לשרת.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. הסרטון הראשי</h2>
+    <div class="btns">
+      <label class="btn primary">📁 בחר סרטון<input type="file" id="mainInput" accept="video/*" hidden></label>
+      <button class="btn hidden" id="clearMain">✖ הסר סרטון</button>
+    </div>
+    <div id="videoWrap" class="hidden">
+      <video id="mainVideo" playsinline controls muted></video>
+      <div class="small" id="videoInfo" style="margin-top:6px"></div>
+      <div class="timeline" id="timeline" title="לחץ כדי לקפוץ למקום בסרטון"><div id="tlRows"></div><div id="playhead"></div></div>
+    </div>
+    <p class="small" id="noVideoHint" style="margin:10px 0 0">אין לך סרטון ראשי? אפשר לחלץ ולערוך קול גם בלעדיו, ולייצא אותו כ-WAV.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. ערוצי קול</h2>
+    <div class="btns">
+      <label class="btn">🎞️ קול מתוך סרטון<input type="file" id="addFromVideo" accept="video/*" multiple hidden></label>
+      <label class="btn">🎵 קובץ שמע<input type="file" id="addAudio" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple hidden></label>
+      <button class="btn" id="recBtn">🎙️ הקלטה מהמיקרופון</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="recWithVideo" checked> לנגן את הסרטון בזמן ההקלטה (דיבוב). כדאי עם אוזניות</label>
+    <div class="small" id="recStatus"></div>
+    <div id="tracks"></div>
+    <p class="empty" id="noTracks">עדיין אין ערוצים. אפשר להוסיף קול מסרטון, קובץ שמע או הקלטה.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. ייצוא</h2>
+    <div class="row">
+      <div class="ctl" style="flex:1 1 220px">
+        <label>עוצמה כללית <b id="masterVal">100%</b></label>
+        <div class="r"><input type="range" id="master" min="0" max="200" step="1" value="100"></div>
+      </div>
+      <label class="small">איכות סרטון
+        <select id="quality">
+          <option value="2500000">רגילה</option>
+          <option value="6000000" selected>גבוהה</option>
+          <option value="12000000">מקסימלית</option>
+        </select>
+      </label>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="exportVideo">🎬 ייצוא סרטון עם הקול</button>
+      <button class="btn" id="exportWav">🎧 ייצוא הקול בלבד (WAV)</button>
+    </div>
+    <div id="progress" class="hidden">
+      <div class="bar"><div id="progFill"></div></div>
+      <div class="btns"><span class="small" id="progText"></span><button class="btn sm danger" id="cancelExport">ביטול</button></div>
+    </div>
+    <div id="result" class="hidden"></div>
+    <p class="small note">ייצוא הסרטון קורה בזמן אמת, כך שסרטון של דקה לוקח בערך דקה. בזמן הייצוא צריך להשאיר את המסך דולק ואת הלשונית פתוחה. ב-Chrome הקובץ יוצא כ-MP4 או WebM, וב-Safari כ-MP4.</p>
+  </section>
+</main>
+<div id="toast"></div>
+<div id="busy" class="hidden"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const COLORS=['#ff5a36','#22d3ee','#a78bfa','#34d399','#f472b6','#60a5fa','#ffb020','#fb7185'];
+const video=$('#mainVideo');
+const tracks=[];
+let actx=null,masterGain=null,idc=0,colorI=0,exporting=false,live=[],solo=null,exp=null;
+
+function AC(){
+  if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();masterGain=actx.createGain();masterGain.gain.value=$('#master').value/100;masterGain.connect(actx.destination);}
+  if(actx.state==='suspended')actx.resume();
+  return actx;
+}
+document.addEventListener('pointerdown',()=>{try{AC()}catch(e){}},{capture:true});
+
+function toast(m,ms=3200){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms);}
+function busy(m){const b=$('#busy');if(m){b.textContent=m;b.classList.remove('hidden')}else b.classList.add('hidden');}
+function fmt(t){if(!isFinite(t))t=0;const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function once(el,ev){return new Promise(r=>el.addEventListener(ev,r,{once:true}));}
+function baseName(n){return n.replace(/\.[^.]+$/,'');}
+
+async function decodeAB(ab){const c=AC();return await new Promise((res,rej)=>{const p=c.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej);});}
+async function decodeFile(f){return decodeAB(await f.arrayBuffer());}
+
+function hasVideo(){return !!video.getAttribute('src')&&isFinite(video.duration)&&video.duration>0;}
+function segLen(t){return (t.trimOut-t.trimIn)/t.rate;}
+function trackEnd(t,end){return (t.loop&&isFinite(end))?end:Math.min(end,t.start+segLen(t));}
+function projectDur(){
+  if(hasVideo())return video.duration;
+  let m=0;tracks.forEach(t=>{if(!t.muted)m=Math.max(m,t.start+segLen(t))});return m;
+}
+
+/* ---------- scheduling one track into an audio graph ---------- */
+function schedule(c,dest,t,t0,c0,endTime){
+  if(t.muted)return null;
+  const end=trackEnd(t,endTime);
+  if(end<=t0+0.001||t.start>=endTime)return null;
+  const span=t.trimOut-t.trimIn;if(span<=0)return null;
+  const src=c.createBufferSource();src.buffer=t.buffer;src.playbackRate.value=t.rate;
+  const into=Math.max(0,t0-t.start);
+  let off=into*t.rate;
+  if(t.loop){src.loop=true;src.loopStart=t.trimIn;src.loopEnd=t.trimOut;off=off%span;}
+  off+=t.trimIn;
+  const g=c.createGain();src.connect(g);g.connect(dest);
+  const v=t.vol/100,len=end-t.start;
+  const fi=Math.min(t.fadeIn,len/2),fo=Math.min(t.fadeOut,len/2);
+  const env=x=>{let k=1;if(fi>0)k=Math.min(k,(x-t.start)/fi);if(fo>0)k=Math.min(k,(end-x)/fo);return v*Math.max(0,Math.min(1,k));};
+  const T=x=>c0+(x-t0);
+  const s=Math.max(t0,t.start),when=T(s);
+  g.gain.setValueAtTime(env(s),when);
+  const fiEnd=t.start+fi,foStart=end-fo;
+  if(fi>0&&fiEnd>s)g.gain.linearRampToValueAtTime(v,T(fiEnd));
+  if(fo>0){if(foStart>s)g.gain.setValueAtTime(env(foStart),T(foStart));g.gain.linearRampToValueAtTime(0,T(end));}
+  src.start(when,off);
+  src.stop(T(end)+0.02);
+  return src;
+}
+
+/* ---------- live preview synced to the video ---------- */
+function stopPreview(){live.forEach(s=>{try{s.stop()}catch(e){}});live=[];}
+function startPreview(){
+  stopPreview();if(exporting)return;
+  const c=AC(),t0=video.currentTime,c0=c.currentTime+0.03,end=projectDur();
+  tracks.forEach(t=>{const s=schedule(c,masterGain,t,t0,c0,end);if(s)live.push(s);});
+}
+let rt=null;function restartSoon(){if(!video.paused&&!exporting){clearTimeout(rt);rt=setTimeout(startPreview,120);}}
+video.addEventListener('playing',()=>{if(!exporting){stopSolo();startPreview();}});
+['pause','waiting','seeking','ended'].forEach(e=>video.addEventListener(e,()=>{if(!exporting)stopPreview();}));
+video.addEventListener('seeked',()=>{if(!exporting&&!video.paused)startPreview();});
+video.addEventListener('ratechange',()=>{if(video.playbackRate!==1){video.playbackRate=1;toast('שינוי מהירות הסרטון לא נתמך בתצוגה המקדימה');}});
+
+/* ---------- solo listen to one track ---------- */
+function stopSolo(){if(solo){try{solo.src.stop()}catch(e){}solo.btn.textContent='▶ האזנה';solo=null;}}
+function playSolo(t,btn){
+  if(solo&&solo.t===t){stopSolo();return;}
+  stopSolo();video.pause();
+  const c=AC(),copy={...t,loop:false,muted:false};
+  const src=schedule(c,masterGain,copy,t.start,c.currentTime+0.03,Infinity);if(!src)return;
+  solo={src,btn,t};btn.textContent='⏹ עצור';
+  src.onended=()=>{if(solo&&solo.src===src)stopSolo();};
+}
+
+/* ---------- tracks ---------- */
+function addTrack(buffer,name,o={}){
+  const t={id:++idc,name,buffer,start:0,trimIn:0,trimOut:buffer.duration,vol:100,fadeIn:0,fadeOut:0,rate:1,loop:false,muted:false,isOriginal:false,color:COLORS[colorI++%COLORS.length],...o};
+  if(t.isOriginal){t.color='#9aa3b2';tracks.unshift(t);}else tracks.push(t);
+  renderTracks();restartSoon();return t;
+}
+const CTLS=[
+  {k:'start',l:'התחלה בתוך הסרטון',time:1,nud:.1,orig:0},
+  {k:'trimIn',l:'חיתוך מההתחלה',time:1,nud:.1,orig:1},
+  {k:'trimOut',l:'חיתוך מהסוף (נקודת סיום)',time:1,nud:.1,orig:1},
+  {k:'vol',l:'עוצמה',f:v=>Math.round(v)+'%',min:0,max:300,step:1,nud:5,orig:1},
+  {k:'fadeIn',l:'הופעה הדרגתית (Fade in)',f:v=>v.toFixed(1)+'s',min:0,max:10,step:.1,orig:1},
+  {k:'fadeOut',l:'דעיכה הדרגתית (Fade out)',f:v=>v.toFixed(1)+'s',min:0,max:10,step:.1,orig:1},
+  {k:'rate',l:'מהירות (משנה גם גובה צליל)',f:v=>'×'+v.toFixed(2),min:.5,max:2,step:.05,nud:.05,orig:0}
+];
+function ctlRange(t,c){
+  if(c.k==='start')return [0,Math.max(1,(hasVideo()?video.duration:projectDur()+30)),.01];
+  if(c.k==='trimIn'||c.k==='trimOut')return [0,t.buffer.duration,.01];
+  return [c.min,c.max,c.step];
+}
+function renderTracks(){
+  const box=$('#tracks');box.innerHTML='';
+  $('#noTracks').classList.toggle('hidden',tracks.length>0);
+  tracks.forEach(t=>{
+    const el=document.createElement('div');el.className='track'+(t.muted?' isMuted':'');t.el=el;
+    el.innerHTML=`<div class="thead"><span class="dot" style="background:${t.color}"></span>
+      <input class="tname" value="${esc(t.name)}" aria-label="שם הערוץ" ${t.isOriginal?'readonly':''}>
+      <span class="tlen"></span></div>
+      <canvas class="wave"></canvas>
+      <div class="grid">${CTLS.filter(c=>!t.isOriginal||c.orig).map(c=>{const [mn,mx,st]=ctlRange(t,c);return `<div class="ctl"><label>${c.l} <b data-v="${c.k}"></b></label><div class="r">${c.nud?`<button class="nud" data-n="${c.k}" data-d="-1" aria-label="הפחת">−</button>`:''}<input type="range" data-k="${c.k}" min="${mn}" max="${mx}" step="${st}" value="${t[c.k]}">${c.nud?`<button class="nud" data-n="${c.k}" data-d="1" aria-label="הוסף">+</button>`:''}</div></div>`}).join('')}</div>
+      <div class="tfoot">
+        <button class="btn sm" data-a="solo">▶ האזנה</button>
+        <button class="btn sm ${t.muted?'on':''}" data-a="mute">${t.muted?'🔇 מושתק':'🔈 השתק'}</button>
+        ${t.isOriginal?'':`<button class="btn sm" data-a="here">📍 להתחיל כאן בסרטון</button>`}
+        <button class="btn sm" data-a="normalize">📈 נרמול עוצמה</button>
+        <button class="btn sm" data-a="wav">⬇ WAV של הערוץ</button>
+        ${t.isOriginal?'':`<button class="btn sm" data-a="dup">⧉ שכפול</button><label class="chk"><input type="checkbox" data-a="loop" ${t.loop?'checked':''}> לולאה עד סוף הסרטון</label><button class="btn sm danger" data-a="del">🗑 מחיקה</button>`}
+      </div>`;
+    box.appendChild(el);
+    el.querySelector('.tname').oninput=e=>{t.name=e.target.value;};
+    el.querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>setVal(t,r.dataset.k,parseFloat(r.value)));
+    el.querySelectorAll('.nud').forEach(b=>b.onclick=()=>{const c=CTLS.find(x=>x.k===b.dataset.n);setVal(t,c.k,t[c.k]+c.nud*(+b.dataset.d));});
+    el.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;
+      if(a==='loop')b.onchange=()=>{t.loop=b.checked;refresh(t);};
+      else b.onclick=()=>act(t,a,b);});
+    refresh(t,true);
+  });
+  drawTimeline();
+}
+function setVal(t,k,v){
+  const c=CTLS.find(x=>x.k===k),[mn,mx]=ctlRange(t,c);
+  v=Math.max(mn,Math.min(mx,Math.round(v*1000)/1000));
+  if(k==='trimIn')v=Math.min(v,t.trimOut-0.05);
+  if(k==='trimOut')v=Math.max(v,t.trimIn+0.05);
+  t[k]=v;refresh(t);
+}
+function refresh(t,first){
+  const el=t.el;if(!el)return;
+  CTLS.forEach(c=>{const b=el.querySelector(`[data-v="${c.k}"]`);if(!b)return;b.textContent=c.time?fmt(t[c.k]):c.f(t[c.k]);const r=el.querySelector(`[data-k="${c.k}"]`);if(r&&+r.value!==t[c.k])r.value=t[c.k];});
+  el.querySelector('.tlen').textContent='אורך '+fmt(segLen(t))+(t.loop?' 🔁':'');
+  drawWave(t);
+  if(!first){drawTimeline();restartSoon();}
+}
+function act(t,a,btn){
+  if(a==='solo')playSolo(t,btn);
+  else if(a==='mute'){t.muted=!t.muted;renderTracks();restartSoon();}
+  else if(a==='here'){if(!hasVideo())return toast('צריך סרטון ראשי כדי לבחור מיקום');setVal(t,'start',video.currentTime);toast('הערוץ יתחיל ב-'+fmt(video.currentTime));}
+  else if(a==='normalize'){const p=peakOf(t);if(p<1e-4)return toast('הערוץ שקט');setVal(t,'vol',Math.min(300,Math.round(98/p)));toast('העוצמה הותאמה ל-'+t.vol+'%');}
+  else if(a==='wav')exportTrackWav(t);
+  else if(a==='dup'){const n=addTrack(t.buffer,t.name+' (עותק)',{start:t.start,trimIn:t.trimIn,trimOut:t.trimOut,vol:t.vol,fadeIn:t.fadeIn,fadeOut:t.fadeOut,rate:t.rate,loop:t.loop});}
+  else if(a==='del'){if(solo&&solo.t===t)stopSolo();tracks.splice(tracks.indexOf(t),1);renderTracks();restartSoon();}
+}
+function peakOf(t){
+  const sr=t.buffer.sampleRate,a=Math.floor(t.trimIn*sr),b=Math.floor(t.trimOut*sr);let p=0;
+  for(let ch=0;ch<t.buffer.numberOfChannels;ch++){const d=t.buffer.getChannelData(ch);for(let i=a;i<b;i+=2){const v=Math.abs(d[i]);if(v>p)p=v;}}
+  return p;
+}
+function computePeaks(buf,w){
+  const out=new Float32Array(w),n=buf.length,step=n/w,chs=Math.min(2,buf.numberOfChannels);
+  for(let ch=0;ch<chs;ch++){const d=buf.getChannelData(ch);for(let x=0;x<w;x++){let m=0;const s=Math.floor(x*step),e=Math.min(n,Math.floor((x+1)*step));const inc=Math.max(1,Math.floor((e-s)/400));for(let i=s;i<e;i+=inc){const v=Math.abs(d[i]);if(v>m)m=v;}if(m>out[x])out[x]=m;}}
+  return out;
+}
+function drawWave(t){
+  const cv=t.el.querySelector('.wave'),dpr=window.devicePixelRatio||1,w=Math.max(100,Math.round(cv.clientWidth||600)),h=64;
+  cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  if(!t.peaks||t.peaks.length!==w)t.peaks=computePeaks(t.buffer,w);
+  const d=t.buffer.duration,a=t.trimIn/d*w,b=t.trimOut/d*w,k=Math.min(2.5,t.vol/100);
+  g.fillStyle='#12151b';g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(255,255,255,.04)';g.fillRect(a,0,b-a,h);
+  for(let x=0;x<w;x++){const p=Math.min(h/2-1,t.peaks[x]*(h/2-2)*(x>=a&&x<=b?k:1));g.fillStyle=(x>=a&&x<=b)?t.color:'#3a404d';g.fillRect(x,h/2-p,1,Math.max(1,p*2));}
+  g.fillStyle='#fff';g.fillRect(a,0,2,h);g.fillRect(b-2,0,2,h);
+}
+window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>tracks.forEach(t=>t.el&&drawWave(t)),150);});
+
+/* ---------- timeline ---------- */
+function drawTimeline(){
+  const rows=$('#tlRows');if(!hasVideo()){rows.innerHTML='';return;}
+  const D=video.duration;
+  rows.innerHTML=tracks.map(t=>{const e=trackEnd(t,D),l=Math.max(0,t.start/D*100),w=Math.max(.5,(e-t.start)/D*100);return `<div class="tlrow"><div class="tlblk ${t.muted?'muted':''}" style="left:${l}%;width:${w}%;background:${t.color}" title="${esc(t.name)}"></div></div>`}).join('')||'<div class="tlrow"></div>';
+}
+$('#timeline').onclick=e=>{if(!hasVideo()||exporting)return;const r=e.currentTarget.getBoundingClientRect();video.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*video.duration;};
+(function ph(){if(hasVideo())$('#playhead').style.left=(video.currentTime/video.duration*100)+'%';requestAnimationFrame(ph);})();
+
+/* ---------- main video ---------- */
+$('#mainInput').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  stopPreview();stopSolo();
+  if(video.src)URL.revokeObjectURL(video.src);
+  video.src=URL.createObjectURL(f);video.dataset.name=baseName(f.name);
+  $('#videoWrap').classList.remove('hidden');$('#clearMain').classList.remove('hidden');$('#noVideoHint').classList.add('hidden');
+  await once(video,'loadedmetadata');
+  $('#videoInfo').textContent=`${f.name} · ${fmt(video.duration)} · ${video.videoWidth}×${video.videoHeight}`;
+  const i=tracks.findIndex(t=>t.isOriginal);if(i>=0)tracks.splice(i,1);
+  busy('מחלץ את הקול המקורי של הסרטון…');
+  try{const buf=await decodeFile(f);addTrack(buf,'🔊 הקול המקורי של הסרטון',{isOriginal:true});}
+  catch(err){toast('לא נמצא קול בסרטון, או שהדפדפן לא מצליח לקרוא אותו');renderTracks();}
+  busy();
+};
+$('#clearMain').onclick=()=>{
+  stopPreview();URL.revokeObjectURL(video.src);video.removeAttribute('src');video.load();
+  const i=tracks.findIndex(t=>t.isOriginal);if(i>=0)tracks.splice(i,1);
+  $('#videoWrap').classList.add('hidden');$('#clearMain').classList.add('hidden');$('#noVideoHint').classList.remove('hidden');renderTracks();
+};
+
+/* ---------- add sources ---------- */
+async function addFiles(files,label){
+  for(const f of files){
+    busy('קורא את '+f.name+'…');
+    try{const buf=await decodeFile(f);addTrack(buf,label+baseName(f.name),{start:hasVideo()?video.currentTime:0});}
+    catch(err){toast('לא הצלחתי לקרוא קול מתוך '+f.name);}
+  }
+  busy();
+}
+$('#addFromVideo').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs,'🎞️ ');};
+$('#addAudio').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs,'🎵 ');};
+
+/* ---------- microphone ---------- */
+let mrec=null,recTimer=null,recCount=0;
+$('#recBtn').onclick=async()=>{
+  const btn=$('#recBtn');
+  if(mrec){mrec.stop();return;}
+  if(!navigator.mediaDevices||!window.MediaRecorder)return toast('הדפדפן לא תומך בהקלטה');
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});}
+  catch(e){return toast('אין גישה למיקרופון. צריך לאשר הרשאה בדפדפן');}
+  AC();stopSolo();
+  const chunks=[],withVid=$('#recWithVideo').checked&&hasVideo(),start=hasVideo()?video.currentTime:0;
+  mrec=new MediaRecorder(stream);
+  mrec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  mrec.onstop=async()=>{
+    stream.getTracks().forEach(x=>x.stop());clearInterval(recTimer);
+    if(withVid)video.pause();
+    const type=mrec.mimeType;mrec=null;btn.classList.remove('rec');btn.textContent='🎙️ הקלטה מהמיקרופון';$('#recStatus').textContent='';
+    try{const buf=await decodeAB(await new Blob(chunks,{type}).arrayBuffer());addTrack(buf,'🎙️ הקלטה '+(++recCount),{start});}
+    catch(e){toast('ההקלטה נכשלה');}
+  };
+  mrec.start();
+  if(withVid)video.play();
+  btn.classList.add('rec');btn.textContent='⏹ עצור הקלטה';
+  const t0=Date.now();recTimer=setInterval(()=>{$('#recStatus').textContent='מקליט… '+fmt((Date.now()-t0)/1000);},200);
+};
+
+/* ---------- offline mix / WAV ---------- */
+async function renderMix(list,dur,gain){
+  const sr=44100,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new OC(2,Math.max(1,Math.ceil(dur*sr)),sr);
+  const m=oc.createGain();m.gain.value=gain;m.connect(oc.destination);
+  list.forEach(t=>schedule(oc,m,t,0,0,dur));
+  return await new Promise((res,rej)=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res,rej);});
+}
+function toWav(buf){
+  const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,ab=new ArrayBuffer(44+n*ch*2),v=new DataView(ab);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
+  const d=[];for(let c=0;c<ch;c++)d.push(buf.getChannelData(c));
+  let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;}
+  return new Blob([ab],{type:'audio/wav'});
+}
+function showResult(blob,name,isVideo){
+  const url=URL.createObjectURL(blob),r=$('#result');
+  r.classList.remove('hidden');
+  r.innerHTML=(isVideo?`<video src="${url}" controls playsinline></video>`:`<audio src="${url}" controls style="width:100%;margin-top:12px"></audio>`)+
+    `<div class="btns"><a class="btn primary" href="${url}" download="${esc(name)}">⬇ הורדת ${esc(name)}</a><span class="small">${(blob.size/1048576).toFixed(1)}MB</span></div>`;
+  const a=r.querySelector('a');try{a.click();}catch(e){}
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function exportTrackWav(t){
+  busy('מכין WAV…');
+  try{const copy={...t,start:0,loop:false,muted:false};const buf=await renderMix([copy],segLen(t),1);showResult(toWav(buf),baseName(t.name.replace(/^\W+\s*/,''))+'.wav',false);}
+  catch(e){toast('הייצוא נכשל');}
+  busy();
+}
+$('#exportWav').onclick=async()=>{
+  const D=projectDur();if(!tracks.length||D<=0)return toast('אין קול לייצוא');
+  busy('מערבב את כל הערוצים…');
+  try{const buf=await renderMix(tracks,D,$('#master').value/100);showResult(toWav(buf),(video.dataset.name||'mix')+'-קול.wav',false);}
+  catch(e){toast('הייצוא נכשל: '+e.message);}
+  busy();
+};
+
+/* ---------- video export (realtime) ---------- */
+function pickMime(){
+  const l=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return l.find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+}
+function setProg(p,txt){$('#progFill').style.width=(p*100).toFixed(1)+'%';$('#progText').textContent=txt;}
+$('#exportVideo').onclick=async()=>{
+  if(!hasVideo())return toast('צריך לבחור קודם סרטון ראשי');
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return toast('הדפדפן לא תומך בייצוא סרטון. כדאי לנסות Chrome או Safari מעודכנים');
+  const c=AC();stopPreview();stopSolo();video.pause();exporting=true;
+  const W=video.videoWidth&~1,H=video.videoHeight&~1,D=video.duration;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const vs=cv.captureStream(30),ad=c.createMediaStreamDestination(),m=c.createGain();m.gain.value=$('#master').value/100;m.connect(ad);
+  const stream=new MediaStream([...vs.getVideoTracks(),...ad.stream.getAudioTracks()]);
+  const mime=pickMime();let rec;
+  try{rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:+$('#quality').value,audioBitsPerSecond:192000});}
+  catch(e){exporting=false;return toast('לא הצלחתי להתחיל ייצוא: '+e.message);}
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const srcs=[];let raf=0,cancelled=false,done;
+  const finished=new Promise(r=>done=r);
+  exp={cancel(){cancelled=true;video.pause();done();}};
+  $('#progress').classList.remove('hidden');$('#result').classList.add('hidden');
+  ['exportVideo','exportWav'].forEach(id=>$('#'+id).disabled=true);
+  setProg(0,'מתכונן…');
+  video.controls=false;video.currentTime=0;await once(video,'seeked');
+  g.drawImage(video,0,0,W,H);
+  rec.start(1000);
+  video.onended=()=>done();
+  try{await video.play();}catch(e){toast('לחץ שוב על ייצוא');done();}
+  const t0=video.currentTime,c0=c.currentTime;
+  tracks.forEach(t=>{const s=schedule(c,m,t,t0,c0,D);if(s)srcs.push(s);});
+  const draw=()=>{g.drawImage(video,0,0,W,H);setProg(video.currentTime/D,'מייצא… '+fmt(video.currentTime)+' / '+fmt(D));raf=requestAnimationFrame(draw);};
+  draw();
+  await finished;
+  cancelAnimationFrame(raf);srcs.forEach(s=>{try{s.stop()}catch(e){}});
+  await new Promise(r=>{if(rec.state==='inactive')return r();rec.onstop=r;rec.stop();});
+  stream.getTracks().forEach(t=>t.stop());
+  video.onended=null;video.controls=true;exporting=false;exp=null;
+  ['exportVideo','exportWav'].forEach(id=>$('#'+id).disabled=false);
+  $('#progress').classList.add('hidden');
+  if(cancelled)return toast('הייצוא בוטל');
+  const type=(rec.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
+  showResult(new Blob(chunks,{type}),(video.dataset.name||'video')+'-עם-קול.'+ext,true);
+};
+$('#cancelExport').onclick=()=>{if(exp)exp.cancel();};
+
+$('#master').oninput=e=>{$('#masterVal').textContent=e.target.value+'%';if(masterGain)masterGain.gain.value=e.target.value/100;};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&exporting)toast('חזור ללשונית! הייצוא צריך שהמסך יישאר פתוח',5000);});
+renderTracks();
+}
+</script>
+</body>
+</html>
