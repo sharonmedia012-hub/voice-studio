@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>החלפת פנים בסרטון</title>
+<style>
+  :root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--text:#e8eaf0;--mut:#9aa3b2;--acc:#6c8cff;--ok:#3fbf7f;--bad:#ff5d6c;--warn:#ffb020}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  h1{font-size:1.4rem;margin:8px 0 4px}
+  .sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:1.05rem;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+  .num{background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-size:.8rem}
+  label{display:block;font-size:.88rem;color:var(--mut);margin:8px 0 4px}
+  input[type=text],input[type=password],input[type=number],select{width:100%;background:#0d0f13;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1rem;font-family:inherit}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row>.grow{flex:1;min-width:120px}
+  button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:.95rem;cursor:pointer;font-family:inherit}
+  button.sec{background:#2a2f3a}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .small{font-size:.82rem;color:var(--mut)}
+  .status{margin-top:8px;font-size:.9rem;min-height:1.2em;white-space:pre-line}
+  .status.ok{color:var(--ok)} .status.bad{color:var(--bad)} .status.warn{color:var(--warn)}
+  .tip{background:#1d2230;border-radius:10px;padding:10px;font-size:.85rem;color:var(--mut);margin-top:8px}
+  video,img.face{max-width:100%;border-radius:10px;margin-top:10px;background:#000;display:block}
+  img.face{max-height:220px}
+  .hide{display:none}
+  a.back{color:var(--acc);text-decoration:none;font-size:.9rem}
+  a.dl{display:inline-block;background:var(--ok);color:#fff;text-decoration:none;border-radius:10px;padding:10px 14px;margin-top:10px}
+  .bar{height:6px;background:#0d0f13;border-radius:6px;overflow:hidden;margin-top:8px}
+  .bar>i{display:block;height:100%;width:30%;background:var(--acc);animation:slide 1.4s infinite ease-in-out}
+  @keyframes slide{0%{transform:translateX(250%)}100%{transform:translateX(-120%)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">→ חזרה לסטודיו קול לסרטונים</a>
+  <h1>🎭 החלפת פנים בסרטון</h1>
+  <p class="sub">מעלים קטע וידאו ותמונה של הפנים שלך, והפנים בסרטון מוחלפים בשלך. הקול המקורי נשאר. לשימוש אישי.</p>
+
+  <!-- 1. KEY -->
+  <div class="card">
+    <h2><span class="num">1</span> מפתח Magic Hour</h2>
+    <label for="key">API Key (נשמר רק בדפדפן שלך)</label>
+    <div class="row">
+      <input id="key" class="grow" type="password" placeholder="mhk_live_...">
+      <button id="saveKey">שמור</button>
+    </div>
+    <div class="tip">את המפתח מקבלים ב-magichour.ai ← Developer Hub ← API Keys.</div>
+    <div id="keyStatus" class="status"></div>
+  </div>
+
+  <!-- 2. VIDEO -->
+  <div class="card">
+    <h2><span class="num">2</span> הסרטון</h2>
+    <button class="sec" onclick="document.getElementById('vfile').click()">🎬 בחר סרטון</button>
+    <input id="vfile" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v,video/*" class="hide">
+    <video id="vprev" controls playsinline class="hide"></video>
+    <div id="trim" class="hide">
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label for="start">התחלה (שניות)</label><input id="start" type="number" min="0" step="0.1" value="0"></div>
+        <div class="grow"><label for="end">סוף (שניות)</label><input id="end" type="number" min="0.1" step="0.1"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="sec" id="setStart">⏱ התחלה = מיקום נוכחי</button>
+        <button class="sec" id="setEnd">⏱ סוף = מיקום נוכחי</button>
+      </div>
+      <div class="small" style="margin-top:6px">אורך הקטע: <b id="len">0</b> שניות. קטע קצר יותר = פחות קרדיטים.</div>
+    </div>
+  </div>
+
+  <!-- 3. FACE -->
+  <div class="card">
+    <h2><span class="num">3</span> הפנים שלך</h2>
+    <div class="row">
+      <button class="sec" onclick="document.getElementById('ffile').click()">🖼 בחר תמונה</button>
+      <button class="sec" onclick="document.getElementById('fcam').click()">🤳 צלם סלפי</button>
+    </div>
+    <input id="ffile" type="file" accept="image/*" class="hide">
+    <input id="fcam" type="file" accept="image/*" capture="user" class="hide">
+    <img id="fprev" class="face hide" alt="">
+    <div class="tip">תמונה מלפנים, תאורה טובה, בלי משקפי שמש, פנים גלויות. אם יש כמה אנשים בסרטון, כל הפנים יוחלפו בשלך.</div>
+  </div>
+
+  <!-- 4. RUN -->
+  <div class="card">
+    <h2><span class="num">4</span> יצירה</h2>
+    <button id="run">🎭 החלף פנים</button>
+    <button id="resume" class="sec hide">🔄 בדוק את הפרויקט האחרון</button>
+    <div id="busy" class="bar hide"><i></i></div>
+    <div id="runStatus" class="status"></div>
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+const API = 'https://api.magichour.ai/v1';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v) }catch(e){} }
+};
+let apiKey = store.get('mh_key') || '';
+$('key').value = apiKey;
+let videoFile = null, faceFile = null;
+
+function setStatus(el,msg,type=''){ el.textContent = msg; el.className = 'status ' + type; }
+const auth = (extra={}) => Object.assign({Authorization:'Bearer ' + apiKey}, extra);
+
+const ERRORS = {
+  unauthorized:'המפתח לא תקין',
+  insufficient_credits:'אין מספיק קרדיטים בחשבון',
+  subscription_required:'הפעולה דורשת מנוי בתשלום ב-Magic Hour',
+  plan_upgrade_required:'הפעולה דורשת שדרוג מסלול ב-Magic Hour',
+  no_source_face:'לא זוהו פנים בתמונה. נסה תמונה ברורה מלפנים',
+  invalid_request:'בקשה לא תקינה'
+};
+async function apiErr(res){
+  let code='', msg='';
+  try{ const j = await res.json(); code = j.code || ''; msg = j.message || ''; }catch(e){ msg = res.statusText; }
+  return (ERRORS[code] || 'שגיאה ' + res.status) + (msg ? ' – ' + msg : '');
+}
+function netErr(e){
+  if(e instanceof TypeError) return 'הדפדפן לא הצליח להתחבר לשרת (Failed to fetch). ייתכן שהשירות חוסם קריאות ישירות מדפדפן – תגיד לי ואוסיף שרת מתווך קטן.';
+  return e.message;
+}
+
+/* ---------- key ---------- */
+$('saveKey').onclick = async () => {
+  apiKey = $('key').value.trim(); store.set('mh_key', apiKey);
+  if(!apiKey) return setStatus($('keyStatus'),'הכנס מפתח','bad');
+  setStatus($('keyStatus'),'בודק...');
+  try{
+    // cheap check: request an upload URL (no charge)
+    const r = await fetch(API + '/files/upload-urls', {method:'POST', headers:auth({'Content-Type':'application/json'}), body:JSON.stringify({items:[{type:'image',extension:'png'}]})});
+    if(!r.ok) throw new Error(await apiErr(r));
+    setStatus($('keyStatus'),'✓ המפתח עובד','ok');
+  }catch(e){ setStatus($('keyStatus'), netErr(e),'bad'); }
+};
+
+/* ---------- video ---------- */
+function ext(file, fallback){
+  const m = (file.name||'').toLowerCase().match(/\.([a-z0-9]+)$/);
+  if(m) return m[1] === 'jpg' ? 'jpg' : m[1];
+  const t = file.type.split('/')[1] || fallback;
+  return t === 'quicktime' ? 'mov' : t === 'jpeg' ? 'jpg' : t;
+}
+function updLen(){
+  const s = parseFloat($('start').value)||0, e = parseFloat($('end').value)||0;
+  $('len').textContent = Math.max(0, e - s).toFixed(1);
+}
+$('vfile').onchange = e => {
+  videoFile = e.target.files[0]; if(!videoFile) return;
+  const v = $('vprev'); v.src = URL.createObjectURL(videoFile); v.classList.remove('hide');
+  v.onloadedmetadata = () => {
+    $('start').value = 0;
+    $('end').value = Math.min(v.duration, 30).toFixed(1);
+    $('end').max = v.duration.toFixed(1);
+    $('trim').classList.remove('hide'); updLen();
+  };
+};
+$('start').oninput = $('end').oninput = updLen;
+$('setStart').onclick = () => { $('start').value = $('vprev').currentTime.toFixed(1); updLen(); };
+$('setEnd').onclick = () => { $('end').value = $('vprev').currentTime.toFixed(1); updLen(); };
+
+/* ---------- face ---------- */
+function onFace(e){
+  faceFile = e.target.files[0]; if(!faceFile) return;
+  const i = $('fprev'); i.src = URL.createObjectURL(faceFile); i.classList.remove('hide');
+}
+$('ffile').onchange = onFace; $('fcam').onchange = onFace;
+
+/* ---------- upload ---------- */
+async function getUploadUrls(items){
+  const r = await fetch(API + '/files/upload-urls', {method:'POST', headers:auth({'Content-Type':'application/json'}), body:JSON.stringify({items})});
+  if(!r.ok) throw new Error(await apiErr(r));
+  return (await r.json()).items;
+}
+async function put(url, file){
+  const r = await fetch(url, {method:'PUT', body:file});
+  if(!r.ok) throw new Error('העלאת הקובץ נכשלה (' + r.status + ')');
+}
+
+/* ---------- run ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function busy(on){ $('busy').classList.toggle('hide', !on); $('run').disabled = on; $('resume').disabled = on; }
+
+$('run').onclick = async () => {
+  const st = $('runStatus'); $('result').innerHTML = '';
+  if(!apiKey) return setStatus(st,'קודם שמור מפתח (שלב 1)','bad');
+  if(!videoFile) return setStatus(st,'בחר סרטון (שלב 2)','bad');
+  if(!faceFile) return setStatus(st,'בחר תמונה של הפנים שלך (שלב 3)','bad');
+  const s = parseFloat($('start').value)||0, en = parseFloat($('end').value)||0;
+  if(en - s < 0.1) return setStatus(st,'זמן הסוף חייב להיות אחרי זמן ההתחלה','bad');
+
+  busy(true);
+  try{
+    setStatus(st,'מכין העלאה...');
+    const [vu, fu] = await getUploadUrls([
+      {type:'video', extension: ext(videoFile,'mp4')},
+      {type:'image', extension: ext(faceFile,'jpg')}
+    ]);
+    setStatus(st,'מעלה את הסרטון...');
+    await put(vu.upload_url, videoFile);
+    setStatus(st,'מעלה את התמונה...');
+    await put(fu.upload_url, faceFile);
+
+    setStatus(st,'שולח ליצירה...');
+    const r = await fetch(API + '/face-swap', {
+      method:'POST', headers:auth({'Content-Type':'application/json'}),
+      body: JSON.stringify({
+        name: 'Voice Studio – ' + (videoFile.name || 'video'),
+        start_seconds: s, end_seconds: en,
+        style: {version:'default'},
+        assets: {face_swap_mode:'all-faces', video_source:'file', video_file_path: vu.file_path, image_file_path: fu.file_path}
+      })
+    });
+    if(!r.ok) throw new Error(await apiErr(r));
+    const j = await r.json();
+    store.set('mh_last', j.id);
+    await poll(j.id, j.credits_charged);
+  }catch(e){ setStatus(st, netErr(e), 'bad'); }
+  busy(false);
+};
+
+const STATUS_HE = {draft:'טיוטה', queued:'ממתין בתור', rendering:'מעבד את הסרטון', complete:'הושלם', error:'נכשל', canceled:'בוטל'};
+async function poll(id, credits){
+  const st = $('runStatus'), t0 = Date.now();
+  while(true){
+    const r = await fetch(API + '/video-projects/' + id, {headers:auth()});
+    if(!r.ok) throw new Error(await apiErr(r));
+    const p = await r.json();
+    const sec = Math.round((Date.now()-t0)/1000);
+    setStatus(st, `${STATUS_HE[p.status]||p.status}... (${sec} שניות)` + (p.credits_charged||credits ? `\nקרדיטים משוערים: ${p.credits_charged||credits}` : ''));
+    if(p.status === 'complete'){
+      store.set('mh_last', null);
+      const url = p.downloads && p.downloads[0] && p.downloads[0].url;
+      setStatus(st, '✓ מוכן! נוצלו ' + p.credits_charged + ' קרדיטים', 'ok');
+      if(url) showResult(url);
+      return;
+    }
+    if(p.status === 'error'){
+      store.set('mh_last', null);
+      const code = p.error && p.error.code;
+      throw new Error((ERRORS[code] || 'היצירה נכשלה') + (p.error && p.error.message ? ' – ' + p.error.message : '') + '\nהקרדיטים מוחזרים אוטומטית.');
+    }
+    if(p.status === 'canceled'){ store.set('mh_last', null); throw new Error('הפרויקט בוטל'); }
+    await sleep(4000);
+  }
+}
+function showResult(url){
+  $('result').innerHTML = '';
+  const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.src = url;
+  const a = document.createElement('a'); a.className = 'dl'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = 'face-swap.mp4';
+  a.textContent = '⬇ הורד את הסרטון';
+  const tip = document.createElement('div'); tip.className = 'small'; tip.style.marginTop = '6px';
+  tip.textContent = 'באייפון: פתח את הסרטון, לחץ על כפתור השיתוף ← שמור וידאו. הקישור תקף לזמן מוגבל.';
+  $('result').append(v, a, tip);
+}
+
+$('resume').onclick = async () => {
+  const id = store.get('mh_last'); if(!id) return;
+  busy(true);
+  try{ await poll(id); }catch(e){ setStatus($('runStatus'), netErr(e), 'bad'); }
+  busy(false);
+};
+if(store.get('mh_last')) $('resume').classList.remove('hide');
+</script>
+</body>
+</html>
